@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMS | Stock Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-brand"><div class="auth-logo">S</div><h2>SMS</h2><div class="muted" id="authDescription">Sign in to manage your inventory and sales.</div></div>
+      <form id="authForm">
+        <div class="field" id="authNameField" hidden><label for="authName">NAME / NUMBER</label><input id="authName" maxlength="60" autocomplete="name" placeholder="Your name or number"></div>
+        <div class="field"><label for="authEmail">EMAIL</label><input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com"></div>
+        <div class="field">
+          <label for="authPassword">PASSWORD</label>
+          <div class="password-wrap"><input id="authPassword" type="password" required autocomplete="current-password" placeholder="Enter your password"><button class="toggle-password" type="button" id="toggleAuthPassword" aria-label="Show password" onclick="togglePassword('authPassword',this)">Show</button></div>
+        </div>
+        <div class="auth-error" id="authError" role="alert"></div>
+        <button class="primary" type="submit" id="authSubmit">Log In</button>
+      </form>
+      <div class="auth-switch"><span id="authSwitchText">No account yet?</span> <button type="button" class="link-button" id="authSwitch" onclick="setAuthMode(authMode==='login'?'create':'login')">Create Account</button></div>
+      <div class="auth-note" id="authNote">Your account and data are saved securely in the cloud with Supabase, so you can log in from any device.</div>
+    </div>
+  </div>
+  <div class="app" id="mainApp" style="display:none">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div><strong>SMS</strong></div>
+      </div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="nav">
+        <button class="active" data-page="dashboard"><span class="ico">▦</span><span>Dashboard</span></button>
+        <button data-page="inventory"><span class="ico">▤</span><span>Inventory</span></button>
+        <button data-page="sales"><span class="ico">＋</span><span>Record Sale</span></button>
+        <button data-page="transactions"><span class="ico">↻</span><span>Transactions</span></button>
+        <button data-page="reports"><span class="ico">▥</span><span>Reports</span></button>
+        <button data-page="settings"><span class="ico">⚙</span><span>Settings</span></button>
+      </nav>
+      <div class="sidebar-foot">A simple way to keep your stock organized.<br>Connected to Supabase · Cloud database
+      </div>
+    </aside>
+    <main>
+      <div class="topbar">
+        <div>
+          <div class="eyebrow">Inventory management</div>
+          <h1 id="pageTitle">Business Overview</h1>
+        </div>
+        <div class="user-pill">
+          <div class="avatar" id="userAvatar">A</div> <span id="userDisplay">Admin Account</span>
+        </div>
+      </div>
+
+      <section id="dashboard" class="page active">
+        <div class="welcome">
+          <div>
+            <h2>Good day! Here's your store at a glance.</h2>
+            <p>Monitor products, stock levels, and sales in one place.</p>
+          </div><button class="primary" onclick="openProductModal()">＋ Add Product</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="symbol">▤</span>
+            <div class="label">Total Products</div>
+            <div class="num" id="statProducts">0</div>
+            <div class="sub">Different items in inventory</div>
+          </div>
+          <div class="stat"><span class="symbol">◈</span>
+            <div class="label">Inventory Value</div>
+            <div class="num" id="statValue">₱0.00</div>
+            <div class="sub">Based on available stock</div>
+          </div>
+          <div class="stat"><span class="symbol">₱</span>
+            <div class="label">Total Sales</div>
+            <div class="num" id="statSales">₱0.00</div>
+            <div class="sub">All recorded transactions</div>
+          </div>
+          <div class="stat"><span class="symbol">⚑</span>
+            <div class="label">Low Stock Items</div>
+            <div class="num" id="statLow">0</div>
+            <div class="sub">Products with 5 or fewer units</div>
+          </div>
+        </div>
+        <div class="grid-two">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Recent Products</h3>
+                <div class="muted">Your latest inventory items</div>
+              </div><button class="secondary mini" onclick="showPage('inventory')">View all</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Stock</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="recentProducts"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>Quick Summary</h3>
+                <div class="muted">Sales performance</div>
+              </div><span>📈</span>
+            </div>
+            <div class="chart-bars" id="miniChart"></div>
+            <p class="muted">Sales totals grouped by the last 7 days with recorded activity.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="inventory" class="page">
+        <div class="welcome">
+          <div>
+            <h2>Product Inventory</h2>
+            <p>Add, update, search, and remove your store products.</p>
+          </div><button class="primary" onclick="openProductModal()">＋ Add Product</button>
+        </div>
+        <div class="panel">
+          <div class="toolbar"><input id="inventorySearch" class="search"
+              placeholder="Search product name or category..." oninput="renderInventory()"><span class="muted"
+              id="inventoryCount"></span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Unit Price</th>
+                  <th>Quantity</th>
+                  <th>Stock Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="sales" class="page">
+        <div class="welcome">
+          <div>
+            <h2>Record a Sale</h2>
+            <p>Choose a product and quantity. Stock is automatically deducted.</p>
+          </div>
+        </div>
+        <div class="sale-card">
+          <div class="panel">
+            <h3>Sale Details</h3>
+            <div class="field" style="margin-top:17px"><label>Product</label><select id="saleProduct"
+                onchange="updateSaleTotal()"></select></div>
+            <div class="field"><label>Quantity Sold</label><input type="number" id="saleQty" min="1" value="1"
+                oninput="updateSaleTotal()"></div>
+            <div class="field"><label>Customer (optional)</label><input id="saleCustomer"
+                placeholder="Walk-in customer"></div>
+            <div class="sale-total"><span style="color:#b9d7f1;font-size:12px">TOTAL AMOUNT</span><strong
+                id="saleTotal">₱0.00</strong></div><button class="primary" style="width:100%"
+              onclick="recordSale()">Complete Sale</button>
+          </div>
+          <div class="panel">
+            <h3>How it works</h3>
+            <p class="muted" style="line-height:1.8">1. Select an available product.<br>2. Enter the number of units
+              sold.<br>3. Review the total amount.<br>4. Click <b>Complete Sale</b> to save the transaction and update
+              inventory.</p>
+            <div class="notice">⚡ Stock updates immediately after a successful sale. You cannot sell more units than you
+              have.</div>
+            <div class="muted">Tip: Add products first in the Inventory page.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="transactions" class="page">
+        <div class="welcome">
+          <div>
+            <h2>Sales Transactions</h2>
+            <p>Review your recorded sales history.</p>
+          </div><button class="secondary" onclick="exportCSV()">⇩ Export CSV</button>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date & Time</th>
+                  <th>Transaction ID</th>
+                  <th>Product</th>
+                  <th>Qty</th>
+                  <th>Customer</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody id="transactionRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="reports" class="page">
+        <div class="welcome">
+          <div>
+            <h2>Business Reports</h2>
+            <p>A quick overview of inventory and sales totals.</p>
+          </div><button class="secondary" onclick="exportCSV()">⇩ Export Transactions</button>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <div class="label">Units in Stock</div>
+            <div class="num" id="reportUnits">0</div>
+            <div class="sub">Across all products</div>
+          </div>
+          <div class="stat">
+            <div class="label">Transactions</div>
+            <div class="num" id="reportTransactions">0</div>
+            <div class="sub">Completed sales</div>
+          </div>
+          <div class="stat">
+            <div class="label">Average Sale</div>
+            <div class="num" id="reportAverage">₱0.00</div>
+            <div class="sub">Per transaction</div>
+          </div>
+          <div class="stat">
+            <div class="label">Out of Stock</div>
+            <div class="num" id="reportOut">0</div>
+            <div class="sub">Products with zero quantity</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Sales by Product</h3>
+              <div class="muted">Total revenue from each product</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Units Sold</th>
+                  <th>Revenue</th>
+                </tr>
+              </thead>
+              <tbody id="productReport"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="settings" class="page">
+        <div class="welcome"><div><h2>Account & Security Settings</h2><p>Manage your profile, password, and local business data.</p></div></div>
+        <div class="grid-two">
+          <div class="panel">
+            <h3>Profile Settings</h3>
+            <div class="field" style="margin-top:17px"><label>DISPLAY NAME / NUMBER</label><input id="profileName" maxlength="60" placeholder="Your name"></div>
+            <button class="primary" onclick="saveProfile()">Save Profile</button>
+          </div>
+          <div class="panel">
+            <h3>Change Password</h3>
+            <div class="field" style="margin-top:17px"><label>Current Password</label><input id="currentPassword" type="password" autocomplete="current-password"></div>
+            <div class="field"><label>New Password (at least 8 characters)</label><input id="newPassword" type="password" autocomplete="new-password"></div>
+            <div class="field"><label>Confirm New Password</label><input id="confirmPassword" type="password" autocomplete="new-password"></div>
+            <button class="primary" onclick="changePassword()">Update Password</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Data & Privacy</h3>
+          <p class="muted" style="line-height:1.7">Your inventory and sales are stored in your Supabase database and shared by every account in your store. Export a backup regularly. Importing a backup replaces the current inventory and sales data.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="secondary" onclick="exportBackup()">Download Data Backup</button>
+            <button class="secondary" onclick="document.getElementById('backupFile').click()">Import Backup</button>
+            <input id="backupFile" type="file" accept="application/json,.json" hidden onchange="importBackup(event)">
+            <button class="danger" onclick="resetBusinessData()">Reset Inventory & Sales</button>
+          </div>
+          <p class="muted" style="margin-top:14px">Security note: Logins are handled by Supabase Auth, and Row Level Security in the database makes sure only logged-in accounts can read or change the store's products and sales.</p>
+        </div>
+        <div class="panel">
+          <h3>Session</h3>
+          <p class="muted">Sign out to lock the application on this device.</p>
+          <button class="danger" onclick="logout()">Log Out</button>
+        </div>
+      </section>
+      <footer>SMS · STOCK MANAGEMENT SYSTEM · POWERED BY SUPABASE
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal-back" id="productModal">
+    <div class="modal">
+      <h3 id="modalTitle">Add Product</h3><input type="hidden" id="editId">
+      <div class="form-grid">
+        <div class="field"><label>Product Name *</label><input id="pName" placeholder="e.g. Bottled Water"></div>
+        <div class="field"><label>Category</label><input id="pCategory" placeholder="e.g. Beverages"></div>
+        <div class="field"><label>Unit Price (₱) *</label><input id="pPrice" type="number" min="0" step=".01"
+            placeholder="0.00"></div>
+        <div class="field"><label>Quantity *</label><input id="pQty" type="number" min="0" step="1" placeholder="0">
+        </div>
+      </div>
+      <div class="modal-actions"><button class="secondary" onclick="closeProductModal()">Cancel</button><button
+          class="primary" onclick="saveProduct()">Save Product</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <!-- Supabase JavaScript client (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <!-- App scripts (order matters) -->
+  <script src="js/config.js"></script>
+  <script src="js/database.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
